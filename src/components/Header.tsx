@@ -1,0 +1,166 @@
+import { Check, Lock, Send } from 'lucide-react'
+import type { ProjectType, LaunchStage } from '../launchData'
+import { Button } from './ui'
+
+export function Header({
+  projectType,
+  stage,
+  percent,
+  onRequestBuild,
+  onPublish,
+}: {
+  projectType: ProjectType
+  stage: LaunchStage
+  percent: number
+  onRequestBuild: () => void
+  onPublish: () => void
+}) {
+  const ready = percent === 100
+  const isSetup = stage === 'setup'
+
+  const title =
+    projectType === 'miniapp'
+      ? stage === 'published'
+        ? 'Мини-приложение готово к публикации'
+        : stage === 'preview'
+          ? 'Предпросмотр мини-приложения'
+          : 'Подготовка к публикации'
+      : stage === 'published'
+        ? 'Приложение опубликовано'
+        : stage === 'testing'
+          ? 'Тестирование сборки'
+          : stage === 'build'
+            ? 'Сборка приложения'
+            : stage === 'moderation' || stage === 'moderation_error'
+              ? 'Публикация'
+              : 'Подготовка к сборке'
+
+  const subtitle =
+    projectType === 'miniapp'
+      ? stage === 'published'
+        ? 'Постоянная ссылка готова. Разместите её в Telegram или Max.'
+        : stage === 'preview'
+          ? 'Проверьте мини-приложение по ссылке и сообщите об ошибках или неточностях.'
+          : 'Заполните шаги ниже. Когда они будут готовы, опубликуйте мини-приложение.'
+      : stage === 'published'
+        ? 'Приложение в сторах. Контент и дизайн обновляются без пересборки.'
+        : stage === 'testing'
+          ? 'Проверьте сборку в TestFlight и APK, затем опубликуйте или запросите исправления.'
+          : stage === 'build'
+            ? 'Собираем iOS и Android. Пришлём уведомление, когда сборка будет готова.'
+            : stage === 'moderation'
+              ? 'Приложение на проверке. Можно продолжать настройку и каталог.'
+              : stage === 'moderation_error'
+                ? 'Модерация отклонила сборку. Исправьте замечания и отправьте снова.'
+                : 'Пройдите шаги ниже. Когда они будут готовы, запросите сборку.'
+
+  return (
+    <header className="flex flex-col gap-5">
+      <div className="flex min-h-10 items-center">
+        <p className="text-sm text-gray-500">
+          <span>Север</span>
+          <span className="px-1.5 text-gray-300">/</span>
+          <span className="font-medium text-gray-700">Запуск проекта</span>
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-6">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{title}</h1>
+          <p className="mt-2 max-w-xl text-base leading-6 text-gray-500">{subtitle}</p>
+        </div>
+
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {projectType === 'standalone' && isSetup && (
+            <LockedAction ready={ready} label="Запросить сборку" onClick={onRequestBuild} />
+          )}
+
+          {projectType === 'standalone' && stage === 'build' && (
+            <Button variant="success" disabled>
+              <Check className="size-3.5" />
+              Сборка в работе
+            </Button>
+          )}
+
+          {projectType === 'standalone' && stage === 'testing' && (
+            <Button variant="dark" onClick={onPublish}>
+              <Send className="size-3.5" />
+              Опубликовать
+            </Button>
+          )}
+
+          {projectType === 'standalone' && stage === 'moderation' && (
+            <Button variant="success" disabled>
+              <Check className="size-3.5" />
+              На модерации
+            </Button>
+          )}
+
+          {projectType === 'standalone' && stage === 'moderation_error' && (
+            <Button variant="dark" onClick={onPublish}>
+              <Send className="size-3.5" />
+              Отправить повторно
+            </Button>
+          )}
+
+          {projectType === 'standalone' && stage === 'published' && (
+            <Button variant="success" disabled>
+              <Check className="size-3.5" />
+              Опубликовано
+            </Button>
+          )}
+
+          {projectType === 'miniapp' && isSetup && (
+            <LockedAction ready={ready} label="Опубликовать" onClick={onPublish} />
+          )}
+
+          {projectType === 'miniapp' && stage === 'preview' && (
+            <Button variant="dark" onClick={onPublish}>
+              <Send className="size-3.5" />
+              Опубликовать
+            </Button>
+          )}
+
+          {projectType === 'miniapp' && stage === 'published' && (
+            <Button variant="success" disabled>
+              <Check className="size-3.5" />
+              Готово к публикации
+            </Button>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function LockedAction({
+  ready,
+  label,
+  onClick,
+}: {
+  ready: boolean
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <span className="group relative inline-flex">
+      <Button
+        variant={ready ? 'dark' : 'primary'}
+        disabled={!ready}
+        className={!ready ? 'pointer-events-none' : undefined}
+        onClick={onClick}
+      >
+        {ready ? <Send className="size-3.5" /> : <Lock className="size-3.5" />}
+        {label}
+      </Button>
+      {!ready && (
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute top-full right-0 z-20 mt-2 hidden rounded-md bg-gray-900 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg group-hover:block"
+        >
+          Пока недоступно
+        </span>
+      )}
+    </span>
+  )
+}
