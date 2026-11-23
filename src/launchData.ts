@@ -202,15 +202,14 @@ export const launchChecklist: LaunchCard[] = [
     id: 5,
     group: 3,
     title: 'Точки на карте',
-    description: 'Точки получены из системы Премиум Бонус. Лимит: 3 из 5.',
+    description: 'Точки из админки клиента. Лимит: 3 из 5.',
     items: [
       {
         id: 'points',
         title: 'Точки продаж на карте',
         status: 'done',
         alwaysDone: true,
-        fromPb: true,
-        note: 'Получены из системы Премиум Бонус',
+        note: 'Из админки клиента',
       },
       { id: 'hours', title: 'Укажите часы работы', status: 'idle' },
     ],
@@ -237,13 +236,7 @@ export const launchChecklist: LaunchCard[] = [
     title: 'Ранги лояльности',
     description: 'Базовые сценарии и оформление рангов.',
     items: [
-      {
-        id: 'ranks-base',
-        title: 'Базовые ранги и сценарии',
-        status: 'done',
-        fromPb: true,
-        note: 'Настроено Премиум Бонус',
-      },
+      { id: 'ranks-base', title: 'Базовые ранги и сценарии', status: 'done' },
       { id: 'ranks-design', title: 'Логотипы, переходы и описания', status: 'progress' },
     ],
     actions: [{ id: 'configure', label: 'Настроить', tone: 'primary' }],
@@ -392,10 +385,25 @@ export function presentLaunchCards(projectType: ProjectType, fill: FillLevel): L
     })
 }
 
-export function launchPercent(fill: FillLevel): number {
-  if (fill === 'empty') return 0
-  if (fill === 'done') return 100
-  return 65
+export function launchPercent(
+  projectType: ProjectType,
+  stage: LaunchStage,
+  fill: FillLevel,
+): number {
+  if (stage === 'setup') {
+    if (fill === 'empty') return 0
+    if (fill === 'done') return 100
+    return 65
+  }
+
+  if (projectType === 'standalone') {
+    if (stage === 'build') return 75
+    if (stage === 'testing') return 95
+    return 100
+  }
+
+  if (stage === 'preview') return 95
+  return 100
 }
 
 export function filterLaunchCounts(cards: LaunchCardView[]): Record<FilterId, number> {

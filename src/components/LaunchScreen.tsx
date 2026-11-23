@@ -73,7 +73,7 @@ export function LaunchScreen({
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
 
   const cards = presentLaunchCards(projectType, fill)
-  const percent = launchPercent(fill)
+  const percent = launchPercent(projectType, stage, fill)
   const buildVersion = formatBuildVersion(buildNumber)
 
   useEffect(() => {
@@ -291,6 +291,7 @@ export function LaunchScreen({
           stage={stage}
           percent={percent}
           onRequestBuild={() => setModal('submit')}
+          onPreview={openPreview}
           onPublish={publish}
         />
 

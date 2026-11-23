@@ -19,6 +19,7 @@ import {
   Puzzle,
   Rocket,
   Store,
+  ThumbsUp,
 } from 'lucide-react'
 import type { ProjectType } from '../launchData'
 import { Button, cx } from './ui'
@@ -60,6 +61,11 @@ function buildNavItems(projectType: ProjectType, launchCompleted: boolean): NavI
       ],
     },
     { icon: Megaphone, label: 'Контент' },
+    {
+      icon: ThumbsUp,
+      label: 'Лояльность',
+      children: [{ label: 'Сценарии' }, { label: 'Статус' }, { label: 'Бонусы' }],
+    },
     { icon: MapPin, label: 'Точки и география', badge: '3/5' },
     {
       icon: Store,

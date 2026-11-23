@@ -1,4 +1,4 @@
-import { Check, Lock, Send } from 'lucide-react'
+import { Check, Eye, Lock, Send } from 'lucide-react'
 import type { ProjectType, LaunchStage } from '../launchData'
 import { Button } from './ui'
 
@@ -7,12 +7,14 @@ export function Header({
   stage,
   percent,
   onRequestBuild,
+  onPreview,
   onPublish,
 }: {
   projectType: ProjectType
   stage: LaunchStage
   percent: number
   onRequestBuild: () => void
+  onPreview: () => void
   onPublish: () => void
 }) {
   const ready = percent === 100
@@ -41,7 +43,7 @@ export function Header({
         ? 'Постоянная ссылка готова. Разместите её в Telegram или Max.'
         : stage === 'preview'
           ? 'Проверьте мини-приложение по ссылке и сообщите об ошибках или неточностях.'
-          : 'Заполните шаги ниже. Когда они будут готовы, опубликуйте мини-приложение.'
+          : 'Заполните шаги ниже. Затем откройте предпросмотр или сразу опубликуйте.'
       : stage === 'published'
         ? 'Приложение в сторах. Контент и дизайн обновляются без пересборки.'
         : stage === 'testing'
@@ -72,7 +74,13 @@ export function Header({
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {projectType === 'standalone' && isSetup && (
-            <LockedAction ready={ready} label="Запросить сборку" onClick={onRequestBuild} />
+            <LockedAction
+              ready={ready}
+              label="Запросить сборку"
+              icon="send"
+              tooltip="Сначала завершите настройку"
+              onClick={onRequestBuild}
+            />
           )}
 
           {projectType === 'standalone' && stage === 'build' && (
@@ -111,7 +119,23 @@ export function Header({
           )}
 
           {projectType === 'miniapp' && isSetup && (
-            <LockedAction ready={ready} label="Опубликовать" onClick={onPublish} />
+            <>
+              <LockedAction
+                ready={ready}
+                label="Предпросмотр"
+                icon="eye"
+                readyVariant="secondary"
+                tooltip="Сначала завершите настройку"
+                onClick={onPreview}
+              />
+              <LockedAction
+                ready={ready}
+                label="Опубликовать"
+                icon="send"
+                tooltip="Сначала завершите настройку"
+                onClick={onPublish}
+              />
+            </>
           )}
 
           {projectType === 'miniapp' && stage === 'preview' && (
@@ -136,21 +160,29 @@ export function Header({
 function LockedAction({
   ready,
   label,
+  icon,
+  readyVariant = 'dark',
+  tooltip = 'Сначала завершите настройку',
   onClick,
 }: {
   ready: boolean
   label: string
+  icon: 'send' | 'eye'
+  readyVariant?: 'dark' | 'secondary'
+  tooltip?: string
   onClick: () => void
 }) {
   return (
     <span className="group relative inline-flex">
       <Button
-        variant={ready ? 'dark' : 'primary'}
+        variant={ready ? readyVariant : 'primary'}
         disabled={!ready}
         className={!ready ? 'pointer-events-none' : undefined}
         onClick={onClick}
       >
-        {ready ? <Send className="size-3.5" /> : <Lock className="size-3.5" />}
+        {!ready && <Lock className="size-3.5" />}
+        {ready && icon === 'send' && <Send className="size-3.5" />}
+        {ready && icon === 'eye' && <Eye className="size-3.5" />}
         {label}
       </Button>
       {!ready && (
@@ -158,7 +190,7 @@ function LockedAction({
           role="tooltip"
           className="pointer-events-none absolute top-full right-0 z-20 mt-2 hidden rounded-md bg-gray-900 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg group-hover:block"
         >
-          Пока недоступно
+          {tooltip}
         </span>
       )}
     </span>
