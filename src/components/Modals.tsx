@@ -117,9 +117,11 @@ const instructionSteps = [
 ]
 
 export function BugReportModal({
+  channelLabel,
   onClose,
   onSubmit,
 }: {
+  channelLabel?: string
   onClose: () => void
   onSubmit: (payload: { text: string; screenshotName?: string }) => void
 }) {
@@ -130,7 +132,11 @@ export function BugReportModal({
   return (
     <ModalFrame
       title="Сообщить об ошибке"
-      subtitle="Опишите ошибку или неточность. Можно прикрепить скриншот."
+      subtitle={
+        channelLabel
+          ? `Опишите ошибку или неточность для канала «${channelLabel}». Можно прикрепить скриншот.`
+          : 'Опишите ошибку или неточность. Можно прикрепить скриншот.'
+      }
       onClose={onClose}
       icon={
         <FeaturedIcon tone="warning" size="lg">

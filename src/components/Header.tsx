@@ -1,5 +1,6 @@
 import { Check, Eye, Lock, Send } from 'lucide-react'
 import type { ProjectType, LaunchStage } from '../launchData'
+import { getProjectCapabilities } from '../launchData'
 import { Button } from './ui'
 
 export function Header({
@@ -19,42 +20,49 @@ export function Header({
 }) {
   const ready = percent === 100
   const isSetup = stage === 'setup'
+  const caps = getProjectCapabilities(projectType)
 
-  const title =
-    projectType === 'miniapp'
-      ? stage === 'published'
-        ? 'Мини-приложение готово к публикации'
-        : stage === 'preview'
-          ? 'Предпросмотр мини-приложения'
-          : 'Подготовка к публикации'
-      : stage === 'published'
-        ? 'Приложение опубликовано'
-        : stage === 'testing'
-          ? 'Тестирование сборки'
-          : stage === 'build'
-            ? 'Сборка приложения'
-            : stage === 'moderation' || stage === 'moderation_error'
-              ? 'Публикация'
-              : 'Подготовка к сборке'
+  const title = caps.hasNativeBuild
+    ? stage === 'published'
+      ? caps.hasMiniappPreview
+        ? 'Приложение и мини-апп опубликованы'
+        : 'Приложение опубликовано'
+      : stage === 'testing'
+        ? caps.hasMiniappPreview
+          ? 'Тестирование приложения и мини-аппа'
+          : 'Тестирование сборки'
+        : stage === 'build'
+          ? 'Сборка приложения'
+          : stage === 'moderation' || stage === 'moderation_error'
+            ? 'Публикация'
+            : 'Подготовка к сборке'
+    : stage === 'published'
+      ? 'Мини-приложение готово к публикации'
+      : stage === 'preview'
+        ? 'Предпросмотр мини-приложения'
+        : 'Подготовка к публикации'
 
-  const subtitle =
-    projectType === 'miniapp'
-      ? stage === 'published'
-        ? 'Постоянная ссылка готова. Разместите её в Telegram или Max.'
-        : stage === 'preview'
-          ? 'Проверьте мини-приложение по ссылке и сообщите об ошибках или неточностях.'
-          : 'Заполните шаги ниже. Затем откройте предпросмотр или сразу опубликуйте.'
-      : stage === 'published'
-        ? 'Приложение в сторах. Контент и дизайн обновляются без пересборки.'
-        : stage === 'testing'
-          ? 'Проверьте сборку в TestFlight и APK, затем опубликуйте или запросите исправления.'
-          : stage === 'build'
-            ? 'Собираем iOS и Android. Пришлём уведомление, когда сборка будет готова.'
-            : stage === 'moderation'
-              ? 'Приложение на проверке. Можно продолжать настройку и каталог.'
-              : stage === 'moderation_error'
-                ? 'Модерация отклонила сборку. Исправьте замечания и отправьте снова.'
-                : 'Пройдите шаги ниже. Когда они будут готовы, запросите сборку.'
+  const subtitle = caps.hasNativeBuild
+    ? stage === 'published'
+      ? caps.hasMiniappPreview
+        ? 'Сторы и постоянная ссылка мини-аппа готовы. Контент обновляется без пересборки.'
+        : 'Приложение в сторах. Контент и дизайн обновляются без пересборки.'
+      : stage === 'testing'
+        ? caps.hasMiniappPreview
+          ? 'Проверьте TestFlight, APK и мини-апп. Замечания по каналам указывайте отдельно.'
+          : 'Проверьте сборку в TestFlight и APK, затем опубликуйте или запросите исправления.'
+        : stage === 'build'
+          ? 'Собираем iOS и Android. Пришлём уведомление, когда сборка будет готова.'
+          : stage === 'moderation'
+            ? 'Приложение на проверке. Можно продолжать настройку и каталог.'
+            : stage === 'moderation_error'
+              ? 'Модерация отклонила сборку. Исправьте замечания и отправьте снова.'
+              : 'Пройдите шаги ниже. Когда они будут готовы, запросите сборку.'
+    : stage === 'published'
+      ? 'Постоянная ссылка готова. Разместите её в Telegram или Max.'
+      : stage === 'preview'
+        ? 'Проверьте мини-приложение по ссылке и сообщите об ошибках или неточностях.'
+        : 'Заполните шаги ниже. Затем откройте предпросмотр или сразу опубликуйте.'
 
   return (
     <header className="flex flex-col gap-5">
@@ -73,7 +81,7 @@ export function Header({
         </div>
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {projectType === 'standalone' && isSetup && (
+          {caps.hasNativeBuild && isSetup && (
             <LockedAction
               ready={ready}
               label="Запросить сборку"
@@ -83,42 +91,42 @@ export function Header({
             />
           )}
 
-          {projectType === 'standalone' && stage === 'build' && (
+          {caps.hasNativeBuild && stage === 'build' && (
             <Button variant="success" disabled>
               <Check className="size-3.5" />
               Сборка в работе
             </Button>
           )}
 
-          {projectType === 'standalone' && stage === 'testing' && (
+          {caps.hasNativeBuild && stage === 'testing' && (
             <Button variant="dark" onClick={onPublish}>
               <Send className="size-3.5" />
               Опубликовать
             </Button>
           )}
 
-          {projectType === 'standalone' && stage === 'moderation' && (
+          {caps.hasNativeBuild && stage === 'moderation' && (
             <Button variant="success" disabled>
               <Check className="size-3.5" />
               На модерации
             </Button>
           )}
 
-          {projectType === 'standalone' && stage === 'moderation_error' && (
+          {caps.hasNativeBuild && stage === 'moderation_error' && (
             <Button variant="dark" onClick={onPublish}>
               <Send className="size-3.5" />
               Отправить повторно
             </Button>
           )}
 
-          {projectType === 'standalone' && stage === 'published' && (
+          {caps.hasNativeBuild && stage === 'published' && (
             <Button variant="success" disabled>
               <Check className="size-3.5" />
               Опубликовано
             </Button>
           )}
 
-          {projectType === 'miniapp' && isSetup && (
+          {!caps.hasNativeBuild && isSetup && (
             <>
               <LockedAction
                 ready={ready}
@@ -138,14 +146,14 @@ export function Header({
             </>
           )}
 
-          {projectType === 'miniapp' && stage === 'preview' && (
+          {!caps.hasNativeBuild && stage === 'preview' && (
             <Button variant="dark" onClick={onPublish}>
               <Send className="size-3.5" />
               Опубликовать
             </Button>
           )}
 
-          {projectType === 'miniapp' && stage === 'published' && (
+          {!caps.hasNativeBuild && stage === 'published' && (
             <Button variant="success" disabled>
               <Check className="size-3.5" />
               Готово к публикации

@@ -3,9 +3,8 @@ import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react'
 import type { FillLevel, LaunchStage, ProjectType, TestingPhase } from '../launchData'
 import {
   fillOptions,
-  miniappStageOptions,
+  getProjectCapabilities,
   projectTypeOptions,
-  standaloneStageOptions,
   testingPhaseOptions,
 } from '../launchData'
 import { Select } from './ui'
@@ -30,11 +29,12 @@ export function DemoPanel({
   onTestingPhase: (value: TestingPhase) => void
 }) {
   const [open, setOpen] = useState(true)
-  const stageOptions = projectType === 'standalone' ? standaloneStageOptions : miniappStageOptions
+  const caps = getProjectCapabilities(projectType)
+  const stageOptions = caps.stageOptions
   const showFill = stage === 'setup'
   const showTestingPhase =
-    (projectType === 'standalone' && stage === 'testing') ||
-    (projectType === 'miniapp' && stage === 'preview')
+    (caps.hasNativeBuild && stage === 'testing') ||
+    (!caps.hasNativeBuild && stage === 'preview')
 
   return (
     <div className="fixed right-6 bottom-6 z-[60] w-[280px] rounded-xl border border-gray-200 bg-white/95 shadow-lg backdrop-blur-sm">

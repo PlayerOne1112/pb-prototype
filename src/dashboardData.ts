@@ -1,24 +1,34 @@
 import type { ProjectType } from './launchData'
+import { getProjectCapabilities } from './launchData'
 
 export function getDashboardData(projectType: ProjectType) {
-  const isMini = projectType === 'miniapp'
+  const caps = getProjectCapabilities(projectType)
+  const isMiniOnly = !caps.hasNativeBuild && caps.hasMiniappPreview
+  const isBoth = caps.hasNativeBuild && caps.hasMiniappPreview
 
   return {
     app: {
-      title: isMini ? 'Мини-приложение' : 'Мобильное приложение',
-      versionLabel: isMini ? 'Версия веб-сборки' : 'Версии',
-      versionValue: isMini ? '1.0.0 (14)' : 'iOS 1.0.0 · Android 1.0.0',
-      channels: isMini
+      title: isBoth ? 'Приложение и мини-апп' : isMiniOnly ? 'Мини-приложение' : 'Мобильное приложение',
+      versionLabel: isBoth ? 'Версии' : isMiniOnly ? 'Версия веб-сборки' : 'Версии',
+      versionValue: isMiniOnly ? '1.0.0 (14)' : 'iOS 1.0.0 · Android 1.0.0',
+      channels: isBoth
         ? [
+            { name: 'App Store', status: 'Опубликовано' as const },
+            { name: 'Google Play', status: 'Опубликовано' as const },
             { name: 'Telegram', status: 'Опубликовано' as const },
             { name: 'Max', status: 'Опубликовано' as const },
           ]
-        : [
-            { name: 'App Store', status: 'Опубликовано' as const },
-            { name: 'Google Play', status: 'Опубликовано' as const },
-          ],
+        : isMiniOnly
+          ? [
+              { name: 'Telegram', status: 'Опубликовано' as const },
+              { name: 'Max', status: 'Опубликовано' as const },
+            ]
+          : [
+              { name: 'App Store', status: 'Опубликовано' as const },
+              { name: 'Google Play', status: 'Опубликовано' as const },
+            ],
       publishedAt: '18 ноября 2026',
-      link: isMini ? 'https://t.me/sever_bot/app' : undefined,
+      link: caps.hasMiniappPreview ? 'https://t.me/sever_bot/app' : undefined,
     },
     audience: [
       { label: 'Всего пользователей', value: '12 480' },
@@ -42,7 +52,7 @@ export function getDashboardData(projectType: ProjectType) {
     loyalty: [
       { label: 'Начислено бонусов', value: '1.2 млн' },
       { label: 'Списано бонусов', value: '640 тыс.' },
-      { label: 'Заказов за месяц', value: isMini ? '1 120' : '2 340' },
+      { label: 'Заказов за месяц', value: isMiniOnly ? '1 120' : '2 340' },
     ],
   }
 }

@@ -1,9 +1,10 @@
 import type { Bucket, CardAction, FilterId, StatusKind } from './data'
 
-export type ProjectType = 'standalone' | 'miniapp'
+export type ProjectType = 'standalone' | 'miniapp' | 'both'
 export type FillLevel = 'empty' | 'progress' | 'done'
 export type ItemStatus = 'idle' | 'progress' | 'error' | 'review' | 'done'
 export type TestingPhase = 'collecting' | 'waiting_fix' | 'ready_to_retest'
+export type IssueChannel = 'app' | 'miniapp'
 
 export type StandaloneStage =
   | 'setup'
@@ -60,6 +61,19 @@ export interface IssueReport {
   status: ReportStatus
   reply?: string
   buildVersion: string
+  channel: IssueChannel
+}
+
+export interface ProjectCapabilities {
+  steps: Array<{ title: string; caption: string }>
+  stageOptions: Array<{ id: LaunchStage; label: string }>
+  hasNativeBuild: boolean
+  hasStoreModeration: boolean
+  hasMiniappPreview: boolean
+  hasStoreChecklist: boolean
+  hasMiniappExtraItems: boolean
+  defaultIssueChannel: IssueChannel
+  issueChannels: IssueChannel[]
 }
 
 export const launchGroups = [
@@ -84,6 +98,13 @@ export const miniappSteps = [
   { title: 'Размещение', caption: 'Постоянная ссылка' },
 ]
 
+export const bothSteps = [
+  { title: 'Настройка', caption: 'Заполнение чек-листа' },
+  { title: 'Сборка', caption: 'Сборка iOS и Android' },
+  { title: 'Тестирование', caption: 'TestFlight, APK и мини-апп' },
+  { title: 'Публикация', caption: 'Сторы и размещение мини-аппа' },
+]
+
 export const standaloneStageOptions: { id: StandaloneStage; label: string }[] = [
   { id: 'setup', label: 'Настройка' },
   { id: 'build', label: 'Сборка' },
@@ -99,6 +120,8 @@ export const miniappStageOptions: { id: MiniappStage; label: string }[] = [
   { id: 'published', label: 'Размещение' },
 ]
 
+export const bothStageOptions = standaloneStageOptions
+
 export const fillOptions: { id: FillLevel; label: string }[] = [
   { id: 'empty', label: 'Пусто (0%)' },
   { id: 'progress', label: 'В процессе (65%)' },
@@ -108,7 +131,55 @@ export const fillOptions: { id: FillLevel; label: string }[] = [
 export const projectTypeOptions: { id: ProjectType; label: string }[] = [
   { id: 'standalone', label: 'Standalone' },
   { id: 'miniapp', label: 'Мини-апп' },
+  { id: 'both', label: 'Standalone + MiniApp' },
 ]
+
+export const issueChannelLabel: Record<IssueChannel, string> = {
+  app: 'Приложение',
+  miniapp: 'Мини-апп',
+}
+
+export function getProjectCapabilities(projectType: ProjectType): ProjectCapabilities {
+  if (projectType === 'miniapp') {
+    return {
+      steps: miniappSteps,
+      stageOptions: miniappStageOptions,
+      hasNativeBuild: false,
+      hasStoreModeration: false,
+      hasMiniappPreview: true,
+      hasStoreChecklist: false,
+      hasMiniappExtraItems: true,
+      defaultIssueChannel: 'miniapp',
+      issueChannels: ['miniapp'],
+    }
+  }
+
+  if (projectType === 'both') {
+    return {
+      steps: bothSteps,
+      stageOptions: bothStageOptions,
+      hasNativeBuild: true,
+      hasStoreModeration: true,
+      hasMiniappPreview: true,
+      hasStoreChecklist: true,
+      hasMiniappExtraItems: true,
+      defaultIssueChannel: 'app',
+      issueChannels: ['app', 'miniapp'],
+    }
+  }
+
+  return {
+    steps: standaloneSteps,
+    stageOptions: standaloneStageOptions,
+    hasNativeBuild: true,
+    hasStoreModeration: true,
+    hasMiniappPreview: false,
+    hasStoreChecklist: true,
+    hasMiniappExtraItems: false,
+    defaultIssueChannel: 'app',
+    issueChannels: ['app'],
+  }
+}
 
 export const testingPhaseOptions: { id: TestingPhase; label: string }[] = [
   { id: 'collecting', label: 'Сбор замечаний' },
@@ -308,12 +379,13 @@ function aggregateStatus(items: NestedItem[], fill: FillLevel, cardId: number): 
 }
 
 export function presentLaunchCards(projectType: ProjectType, fill: FillLevel): LaunchCardView[] {
+  const caps = getProjectCapabilities(projectType)
   return launchChecklist
-    .filter((card) => !(card.standaloneOnly && projectType === 'miniapp'))
+    .filter((card) => !(card.standaloneOnly && !caps.hasStoreChecklist))
     .map((card) => {
       const sourceItems = [
         ...card.items,
-        ...(projectType === 'miniapp' && card.extraItems ? card.extraItems : []),
+        ...(caps.hasMiniappExtraItems && card.extraItems ? card.extraItems : []),
       ]
 
       const items = sourceItems.map((item) => {
@@ -396,7 +468,9 @@ export function launchPercent(
     return 65
   }
 
-  if (projectType === 'standalone') {
+  const caps = getProjectCapabilities(projectType)
+
+  if (caps.hasNativeBuild) {
     if (stage === 'build') return 75
     if (stage === 'testing') return 95
     return 100
@@ -428,34 +502,63 @@ export function stageToStepIndex(projectType: ProjectType, stage: LaunchStage): 
 }
 
 export function isStageValid(projectType: ProjectType, stage: LaunchStage): boolean {
-  if (projectType === 'standalone') {
-    return standaloneStageOptions.some((option) => option.id === stage)
-  }
-  return miniappStageOptions.some((option) => option.id === stage)
+  return getProjectCapabilities(projectType).stageOptions.some((option) => option.id === stage)
 }
 
 export function formatBuildVersion(buildNumber: number): string {
   return `1.0.0 (${buildNumber})`
 }
 
-export function createSeedReports(currentVersion: string): IssueReport[] {
+export function createSeedReports(
+  currentVersion: string,
+  channels: IssueChannel[] = ['app'],
+): IssueReport[] {
   const previousBuild = currentVersion.replace(/\((\d+)\)/, (_, n) => `(${Number(n) - 1})`)
-  return [
-    {
-      id: 'r2',
-      text: 'Неверная сумма бонусов после оплаты',
-      status: 'fixed',
-      reply: 'Обновили расчёт бонусов. Проверьте в новой сборке.',
-      buildVersion: previousBuild,
-    },
-    {
-      id: 'r3',
-      text: 'Неправильный порядок блоков на главной',
-      status: 'not_bug',
-      reply: 'Это не ошибка сборки. Порядок блоков меняется во вкладке «Дизайн приложения».',
-      buildVersion: previousBuild,
-    },
-  ]
+  const reports: IssueReport[] = []
+
+  if (channels.includes('app')) {
+    reports.push(
+      {
+        id: 'r-app-2',
+        text: 'Неверная сумма бонусов после оплаты',
+        status: 'fixed',
+        reply: 'Обновили расчёт бонусов. Проверьте в новой сборке.',
+        buildVersion: previousBuild,
+        channel: 'app',
+      },
+      {
+        id: 'r-app-3',
+        text: 'Неправильный порядок блоков на главной',
+        status: 'not_bug',
+        reply: 'Это не ошибка сборки. Порядок блоков меняется во вкладке «Дизайн приложения».',
+        buildVersion: previousBuild,
+        channel: 'app',
+      },
+    )
+  }
+
+  if (channels.includes('miniapp')) {
+    reports.push(
+      {
+        id: 'r-mini-2',
+        text: 'Кнопка «Открыть карту» не срабатывает в Telegram',
+        status: 'fixed',
+        reply: 'Исправили обработку deep-link в мини-приложении. Проверьте по ссылке.',
+        buildVersion: previousBuild,
+        channel: 'miniapp',
+      },
+      {
+        id: 'r-mini-3',
+        text: 'На узком экране обрезается заголовок акции',
+        status: 'not_bug',
+        reply: 'Это ограничение вёрстки канала. Заголовок сокращается в превью мессенджера.',
+        buildVersion: previousBuild,
+        channel: 'miniapp',
+      },
+    )
+  }
+
+  return reports
 }
 
 export function groupReportsByVersion(reports: IssueReport[]): Array<{ version: string; items: IssueReport[] }> {

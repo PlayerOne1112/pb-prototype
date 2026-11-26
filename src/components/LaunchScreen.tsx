@@ -4,6 +4,7 @@ import type { ActionId, FilterId } from '../data'
 import type {
   FillLevel,
   HelpTopic,
+  IssueChannel,
   IssueReport,
   LaunchStage,
   ProjectType,
@@ -14,7 +15,9 @@ import {
   PROFILE_EMAIL,
   createSeedReports,
   formatBuildVersion,
+  getProjectCapabilities,
   isStageValid,
+  issueChannelLabel,
   launchPercent,
   presentLaunchCards,
 } from '../launchData'
@@ -66,7 +69,10 @@ export function LaunchScreen({
   const [stage, setStage] = useState<LaunchStage>('setup')
   const [testingPhase, setTestingPhase] = useState<TestingPhase>('collecting')
   const [buildNumber, setBuildNumber] = useState(12)
-  const [reports, setReports] = useState<IssueReport[]>(() => createSeedReports(formatBuildVersion(12)))
+  const [reports, setReports] = useState<IssueReport[]>(() =>
+    createSeedReports(formatBuildVersion(12), getProjectCapabilities('standalone').issueChannels),
+  )
+  const [bugChannel, setBugChannel] = useState<IssueChannel>('app')
   const [filter, setFilter] = useState<FilterId>('all')
   const [modal, setModal] = useState<ModalName>(null)
   const [helpPrefill, setHelpPrefill] = useState<HelpPrefill>({})
@@ -112,10 +118,13 @@ export function LaunchScreen({
   }
 
   function changeProjectType(value: ProjectType) {
+    const caps = getProjectCapabilities(value)
     setProjectType(value)
     setStage((current) => (isStageValid(value, current) ? current : 'setup'))
     setFilter('all')
     setTestingPhase('collecting')
+    setBugChannel(caps.defaultIssueChannel)
+    setReports(createSeedReports(formatBuildVersion(buildNumber), caps.issueChannels))
     resetCompletion()
   }
 
@@ -161,14 +170,24 @@ export function LaunchScreen({
 
   function publish() {
     setModal(null)
-    if (projectType === 'standalone') {
+    const caps = getProjectCapabilities(projectType)
+    if (caps.hasStoreModeration) {
       setStage('moderation')
-      notify('Приложение отправлено на модерацию')
+      notify(
+        caps.hasMiniappPreview
+          ? 'Приложение отправлено на модерацию. Мини-апп будет доступен после публикации.'
+          : 'Приложение отправлено на модерацию',
+      )
     } else {
       setStage('published')
       notify('Мини-приложение опубликовано')
     }
     scrollToPipeline()
+  }
+
+  function openBugReport(channel: IssueChannel) {
+    setBugChannel(channel)
+    setModal('bug')
   }
 
   function openPreview() {
@@ -302,7 +321,7 @@ export function LaunchScreen({
           buildVersion={buildVersion}
           testingPhase={testingPhase}
           reports={reports}
-          onReportBug={() => setModal('bug')}
+          onReportBug={openBugReport}
           onRequestFixes={() => setModal('request-fixes')}
           onResubmit={resubmit}
           onFixGuide={() => setModal('fix-guide')}
@@ -334,7 +353,11 @@ export function LaunchScreen({
           onConfirm={requestBuild}
           title="Запросить сборку?"
           confirmLabel="Запросить сборку"
-          body="Начнём сборку iOS и Android. За 1–2 рабочих дня здесь появятся ссылки на TestFlight и APK. Пришлём уведомление на телефон или письмо."
+          body={
+            getProjectCapabilities(projectType).hasMiniappPreview
+              ? 'Начнём сборку iOS и Android. За 1–2 рабочих дня здесь появятся TestFlight, APK и временная ссылка на мини-апп. Пришлём уведомление на телефон или письмо.'
+              : 'Начнём сборку iOS и Android. За 1–2 рабочих дня здесь появятся ссылки на TestFlight и APK. Пришлём уведомление на телефон или письмо.'
+          }
           readinessLabel="Готовность"
         />
       )}
@@ -365,6 +388,11 @@ export function LaunchScreen({
       )}
       {modal === 'bug' && (
         <BugReportModal
+          channelLabel={
+            getProjectCapabilities(projectType).issueChannels.length > 1
+              ? issueChannelLabel[bugChannel]
+              : undefined
+          }
           onClose={() => setModal(null)}
           onSubmit={({ text, screenshotName }) => {
             setReports((current) => [
@@ -374,6 +402,7 @@ export function LaunchScreen({
                 screenshotName,
                 status: 'draft',
                 buildVersion,
+                channel: bugChannel,
               },
               ...current,
             ])

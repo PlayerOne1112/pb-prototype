@@ -81,7 +81,15 @@ function buildNavItems(projectType: ProjectType, launchCompleted: boolean): NavI
     },
     { icon: Puzzle, label: 'Модули' },
     { icon: KeyRound, label: 'Вход и интеграции' },
-    { icon: Package, label: projectType === 'miniapp' ? 'Публикация' : 'Публикация в сторах' },
+    {
+      icon: Package,
+      label:
+        projectType === 'miniapp'
+          ? 'Публикация'
+          : projectType === 'both'
+            ? 'Публикация'
+            : 'Публикация в сторах',
+    },
     { icon: MessageSquareText, label: 'Отзывы' },
     { icon: Languages, label: 'Локализация' },
     { icon: Database, label: 'Миграции' },
