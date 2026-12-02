@@ -87,8 +87,7 @@ export const launchGroups = [
 
 export const standaloneSteps = [
   { title: 'Настройка', caption: 'Заполнение чек-листа' },
-  { title: 'Сборка', caption: 'Сборка iOS и Android' },
-  { title: 'Тестирование', caption: 'TestFlight и APK' },
+  { title: 'Сборка и тест', caption: 'Сборка, TestFlight и APK' },
   { title: 'Публикация', caption: 'Модерация и сторы' },
 ]
 
@@ -100,8 +99,7 @@ export const miniappSteps = [
 
 export const bothSteps = [
   { title: 'Настройка', caption: 'Заполнение чек-листа' },
-  { title: 'Сборка', caption: 'Сборка iOS и Android' },
-  { title: 'Тестирование', caption: 'TestFlight, APK и мини-апп' },
+  { title: 'Сборка и тест', caption: 'Сборка, TestFlight, APK и мини-апп' },
   { title: 'Публикация', caption: 'Сторы и размещение мини-аппа' },
 ]
 
@@ -495,9 +493,8 @@ export function stageToStepIndex(projectType: ProjectType, stage: LaunchStage): 
     if (stage === 'published') return 2
     return 0
   }
-  if (stage === 'build') return 1
-  if (stage === 'testing') return 2
-  if (stage === 'moderation' || stage === 'moderation_error' || stage === 'published') return 3
+  if (stage === 'build' || stage === 'testing') return 1
+  if (stage === 'moderation' || stage === 'moderation_error' || stage === 'published') return 2
   return 0
 }
 
